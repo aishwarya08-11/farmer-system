@@ -1,0 +1,76 @@
+import pandas as pd
+import xml.etree.ElementTree as ET
+from datetime import date
+
+# File configuration
+FILE_PATH = r"C:\Users\aishw\Downloads\ucl_topup_mar_26_ep_columns.xlsx"
+OUTPUT_FILE = "ucl_topup_all_records.xml"
+PROCESS_CODE = "HERO_EPSEGMENT"
+INQUIRY_CODE = "1234"
+
+# Read Excel file
+df = pd.read_excel(FILE_PATH)
+
+# Root element
+root = ET.Element("Requests")
+
+for _, row in df.iterrows():
+
+    strategy = ET.SubElement(root, "StrategyOneRequest")
+
+    # Header
+    header = ET.SubElement(strategy, "Header")
+    ET.SubElement(header, "InquiryCode").text = INQUIRY_CODE
+    ET.SubElement(header, "ProcessCode").text = PROCESS_CODE
+
+    # Body
+    body = ET.SubElement(strategy, "Body")
+    application = ET.SubElement(body, "Application")
+
+    # Application Variables
+    app_vars = ET.SubElement(application, "Variables")
+    ET.SubElement(app_vars, "TYPE_OF_CUSTOMER").text = "Main Applicant"
+    ET.SubElement(app_vars, "APPLICATION_DATE").text = str(date.today())
+    ET.SubElement(app_vars, "PRODUCT").text = "UCL"
+    ET.SubElement(app_vars, "APPLICATION_ID").text = str(row["application_id"])
+
+    # Categories
+    categories = ET.SubElement(application, "Categories")
+    customer = ET.SubElement(categories, "Customer")
+    cust_vars = ET.SubElement(customer, "Variables")
+
+    ET.SubElement(cust_vars, "LOAN_AGREEMENT_NO").text = str(row["loan_agreement_no"])
+    ET.SubElement(cust_vars, "DOB").text = str(row["DOB"])
+    ET.SubElement(cust_vars, "CONSTITUTION").text = str(row["constitution"])
+    ET.SubElement(cust_vars, "ASSET_CATEGORY").text = str(row["asset_category"])
+    ET.SubElement(cust_vars, "PINCODE").text = str(row["pincode"])
+    ET.SubElement(cust_vars, "PAN").text = str(row["PAN"])
+    ET.SubElement(cust_vars, "CUSTOMER_SEGMENT").text = str(row["CUSTOMER_SEGMENT"])
+    ET.SubElement(cust_vars, "ASSSET_MFG_DATE").text = str(row["ASSSET_MFG_DATE"])
+    ET.SubElement(cust_vars, "PRODUCTFLAG").text = str(row["productflag"])
+    ET.SubElement(cust_vars, "SCHEME").text = str(row["scheme"])
+    ET.SubElement(cust_vars, "SWIMLANE").text = str(row["SWIMLANE"])
+    ET.SubElement(cust_vars, "RUNNING").text = str(row["RUNNING"])
+    ET.SubElement(cust_vars, "SOURCE_TYPE").text = str(row["SOURCE_TYPE"])
+
+# Save XML
+tree = ET.ElementTree(root)
+tree.write(OUTPUT_FILE, encoding="utf-8", xml_declaration=True)
+
+# Add newline after each StrategyOneRequest
+with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
+    data = f.read()
+
+data = data.replace("</StrategyOneRequest>", "</StrategyOneRequest>\n")
+
+# Remove Requests tag and XML declaration
+data = data.replace("<Requests>", "")
+data = data.replace("</Requests>", "")
+
+data = data.replace('<?xml version="1.0" encoding="utf-8"?>', "")
+data = data.replace("<?xml version='1.0' encoding='utf-8'?>", "")
+
+with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+    f.write(data)
+
+print("XML generated successfully:", OUTPUT_FILE)
